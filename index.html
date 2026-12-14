@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kuiz Sains Tingkatan 3</title>
+<style>
+*{box-sizing:border-box}
+body{font:16px system-ui;background:#eef4fa;color:#14283d;margin:0}
+main{max-width:850px;margin:auto;padding:20px}
+header,section,article{background:white;border-radius:16px;padding:20px;margin-bottom:14px}
+header{background:#12365a;color:white}
+h1{margin:0}
+button{background:#125c91;color:white;border:0;border-radius:9px;padding:13px 20px;font:inherit;cursor:pointer}
+input[type=text]{padding:12px;border:1px solid #aab9c9;border-radius:8px;width:100%;font:inherit;margin:6px 0 14px}
+label.opt{display:block;padding:10px;background:#f2f6fa;margin:6px 0;border-radius:8px;cursor:pointer}
+input[type=radio]{margin-right:10px}
+#bar{position:sticky;top:0;background:#12365a;color:white;padding:12px;z-index:2;border-radius:8px;display:flex;justify-content:space-between;margin-bottom:14px}
+.good{color:#16733b}.bad{color:#a52626}
+small{color:#52677c}
+progress{width:100%;height:18px}
+.score{font-size:2em;font-weight:700;margin:.3em 0}
+button.alt{background:#5b6f82}
+.confirm{background:#fff7e0;border:1px solid #e0c46a;border-radius:12px;padding:16px;margin-top:12px}
+[hidden]{display:none!important}
+@media print{body{background:white}button,#bar{display:none!important}article{break-inside:avoid;border:1px solid #ccc}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <small style="color:#cce6ff">SAINS TINGKATAN 3 • BAB 1</small>
+  <h1>Tindakan Terkawal &amp; Luar Kawal</h1>
+  <p>30 soalan · 20 minit · 30 markah</p>
+</header>
+
+<section id="intro">
+  <label>Nama murid<input id="nama" type="text" autocomplete="off"></label>
+  <label>Kelas<input id="kelas" type="text" autocomplete="off"></label>
+  <p>Jawab semua soalan. Jawapan dan huraian hanya dipaparkan selepas penghantaran. Kuiz dihantar secara automatik apabila masa tamat.</p>
+  <p id="err" class="bad" hidden>Isi nama dan kelas dahulu.</p>
+  <button onclick="start()">Mula kuiz</button>
+</section>
+
+<div id="quiz" hidden>
+  <div id="bar"><b id="clock"></b><span id="count"></span></div>
+  <div id="questions"></div>
+  <button id="submitBtn" onclick="askSubmit()">Hantar jawapan</button>
+  <div id="confirmBox" class="confirm" hidden>
+    <p id="confirmMsg"></p>
+    <button onclick="finish(false)">Ya, hantar</button>
+    <button class="alt" onclick="cancelSubmit()">Kembali</button>
+  </div>
+</div>
+
+<section id="result" hidden></section>
+</main>
+
+<script>
+const Q=[
+{"t":"Tindakan terkawal","s":"Apakah maksud tindakan terkawal?","o":["Tindakan di bawah kawalan sedar","Tindakan tanpa kawalan sedar","Tindakan organ sahaja","Tindakan tanpa sistem saraf"],"k":0,"e":"Tindakan terkawal dilakukan secara sedar."},
+{"t":"Tindakan terkawal","s":"Antara berikut, yang manakah tindakan terkawal?","o":["Denyutan jantung","Menulis nama","Peristalsis","Refleks lutut"],"k":1,"e":"Menulis melibatkan keputusan sedar."},
+{"t":"Tindakan luar kawal","s":"Apakah maksud tindakan luar kawal?","o":["Tindakan yang dirancang","Tindakan otot rangka sahaja","Tindakan tanpa kawalan sedar","Tindakan yang sentiasa perlahan"],"k":2,"e":"Tindakan luar kawal berlaku tanpa kawalan sedar."},
+{"t":"Tindakan luar kawal","s":"Yang manakah tindakan luar kawal?","o":["Membaca","Melukis","Menendang bola","Denyutan jantung"],"k":3,"e":"Denyutan jantung berlaku secara automatik."},
+{"t":"Tindakan terkawal","s":"Bahagian otak yang mengawal tindakan terkawal ialah","o":["Serebrum","Saraf tunjang","Medula oblongata","Saraf periferi"],"k":0,"e":"Serebrum mengawal tindakan terkawal."},
+{"t":"Tindakan luar kawal","s":"Bahagian otak yang mengawal kadar denyutan jantung ialah","o":["Serebrum","Medula oblongata","Serebelum","Saraf tunjang"],"k":1,"e":"Medula oblongata mengawal fungsi automatik seperti kadar denyutan jantung."},
+{"t":"Tindakan refleks","s":"Apabila tersentuh objek panas, tangan ditarik dengan segera. Ini ialah","o":["Tindakan terkawal","Pertumbuhan","Tindakan refleks","Pencernaan"],"k":2,"e":"Refleks penarikan melindungi badan daripada kecederaan."},
+{"t":"Tindakan refleks","s":"Pusat koordinasi refleks penarikan tangan ialah","o":["Jantung","Paru-paru","Kulit","Saraf tunjang"],"k":3,"e":"Refleks penarikan diselaraskan oleh saraf tunjang."},
+{"t":"Tindakan refleks","s":"Apakah kepentingan tindakan refleks?","o":["Melindungi badan daripada kecederaan","Melambatkan gerak balas","Menghentikan semua impuls","Mengawal pertumbuhan"],"k":0,"e":"Gerak balas pantas membantu mengelakkan kecederaan."},
+{"t":"Tindakan luar kawal","s":"Yang manakah pasangan yang betul?","o":["Menulis – luar kawal","Peristalsis – luar kawal","Denyutan jantung – terkawal","Refleks lutut – terkawal"],"k":1,"e":"Peristalsis berlaku tanpa kawalan sedar."},
+{"t":"Tindakan terkawal","s":"Murid memilih untuk mengangkat tangan. Tindakan ini ialah","o":["Refleks","Luar kawal","Terkawal","Peristalsis"],"k":2,"e":"Murid membuat keputusan secara sedar."},
+{"t":"Tindakan luar kawal","s":"Apabila cahaya terang memasuki mata, saiz pupil menjadi","o":["Lebih besar secara sedar","Tidak berubah","Lebih besar secara automatik","Lebih kecil secara automatik"],"k":3,"e":"Pupil mengecil untuk mengurangkan cahaya yang masuk."},
+{"t":"Tindakan refleks","s":"Apakah efektor dalam refleks penarikan tangan?","o":["Otot","Reseptor kulit","Neuron deria","Saraf tunjang"],"k":0,"e":"Otot mengecut untuk menarik tangan."},
+{"t":"Tindakan refleks","s":"Apakah fungsi reseptor?","o":["Menghasilkan gerakan","Mengesan rangsangan","Mengepam darah","Mencerna makanan"],"k":1,"e":"Reseptor mengesan rangsangan."},
+{"t":"Tindakan refleks","s":"Urutan laluan refleks yang betul ialah","o":["Efektor → reseptor → saraf tunjang","Saraf tunjang → reseptor → efektor","Reseptor → neuron deria → saraf tunjang → neuron motor → efektor","Neuron motor → reseptor → neuron deria"],"k":2,"e":"Impuls bergerak dari reseptor ke pusat koordinasi dan kemudian ke efektor."},
+{"t":"Tindakan terkawal","s":"Yang manakah boleh dilakukan mengikut kehendak sendiri?","o":["Peristalsis","Refleks lutut","Pengecilan pupil akibat cahaya","Membuka buku"],"k":3,"e":"Membuka buku ialah tindakan sedar."},
+{"t":"Tindakan terkawal","s":"Persamaan tindakan terkawal dan luar kawal ialah","o":["Kedua-duanya melibatkan koordinasi sistem saraf","Kedua-duanya sentiasa sedar","Kedua-duanya hanya melibatkan saraf tunjang","Kedua-duanya tidak melibatkan efektor"],"k":0,"e":"Sistem saraf menyelaras kedua-dua jenis tindakan."},
+{"t":"Tindakan refleks","s":"Mengapakah refleks penarikan biasanya pantas?","o":["Tiada impuls saraf","Gerak balas diselaraskan tanpa menunggu keputusan sedar","Otot tidak terlibat","Reseptor tidak diperlukan"],"k":1,"e":"Laluan refleks membolehkan gerak balas segera."},
+{"t":"Tindakan luar kawal","s":"Antara berikut, yang manakah berlaku semasa tidur tanpa keputusan sedar?","o":["Menulis karangan","Menjawab soalan","Denyutan jantung","Melukis gambar"],"k":2,"e":"Jantung terus berdenyut secara automatik."},
+{"t":"Tindakan terkawal","s":"Seorang murid menutup buku selepas membaca. Apakah ciri tindakan ini?","o":["Tidak melibatkan otot","Tidak melibatkan otak","Sentiasa refleks","Dilakukan secara sedar"],"k":3,"e":"Menutup buku ialah tindakan terkawal."},
+{"t":"Tindakan terkawal","s":"Tindakan yang dilakukan secara sedar disebut tindakan ____.","o":null,"k":["terkawal"],"e":"Tindakan terkawal melibatkan kawalan sedar."},
+{"t":"Tindakan luar kawal","s":"Denyutan jantung ialah contoh tindakan ____.","o":null,"k":["luar kawal","luar kawalan"],"e":"Denyutan jantung berlaku secara automatik."},
+{"t":"Tindakan terkawal","s":"Bahagian otak yang mengawal tindakan terkawal ialah ____.","o":null,"k":["serebrum"],"e":"Serebrum mengawal tindakan terkawal."},
+{"t":"Tindakan luar kawal","s":"Kadar denyutan jantung dikawal oleh ____ oblongata.","o":null,"k":["medula","medulla"],"e":"Medula oblongata mengawal fungsi automatik."},
+{"t":"Tindakan refleks","s":"Tindakan menarik tangan daripada objek panas ialah tindakan ____.","o":null,"k":["refleks"],"e":"Refleks ialah gerak balas automatik dan pantas."},
+{"t":"Tindakan refleks","s":"Refleks penarikan tangan diselaraskan oleh ____.","o":null,"k":["saraf tunjang"],"e":"Saraf tunjang ialah pusat koordinasi refleks ini."},
+{"t":"Tindakan refleks","s":"Struktur yang mengesan rangsangan disebut ____.","o":null,"k":["reseptor"],"e":"Reseptor mengesan rangsangan."},
+{"t":"Tindakan refleks","s":"Neuron yang membawa impuls ke efektor ialah neuron ____.","o":null,"k":["motor"],"e":"Neuron motor membawa impuls ke efektor."},
+{"t":"Tindakan luar kawal","s":"Dalam cahaya terang, pupil menjadi lebih ____.","o":null,"k":["kecil"],"e":"Pupil mengecil secara automatik."},
+{"t":"Tindakan luar kawal","s":"Gerakan beralun yang menolak makanan dalam salur pencernaan disebut ____.","o":null,"k":["peristalsis"],"e":"Peristalsis ialah tindakan luar kawal."}
+];
+
+let V=[],info={nama:'',kelas:''},deadline,started,timer,done=false,records=[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function shuffle(a){
+  const r=a.slice();
+  for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}
+  return r;
+}
+
+function start(){
+  const nama=$('nama').value.trim(),kelas=$('kelas').value.trim();
+  if(!nama||!kelas){$('err').hidden=false;return}
+  info={nama,kelas};
+  // Susunan pilihan jawapan diacak supaya kunci jawapan tidak berpola
+  V=Q.map(q=>{
+    if(!q.o)return q;
+    const idx=shuffle(q.o.map((_,i)=>i));
+    return {...q,o:idx.map(i=>q.o[i]),k:idx.indexOf(q.k)};
+  });
+  $('intro').hidden=true;
+  $('quiz').hidden=false;
+  $('questions').innerHTML=V.map((q,i)=>
+    (i===0?'<h2>Bahagian A: Objektif</h2>':i===20?'<h2>Bahagian B: Isi tempat kosong</h2>':'')+
+    '<article><b>'+(i+1)+'. '+esc(q.s)+'</b>'+
+    (q.o
+      ?q.o.map((o,j)=>'<label class="opt"><input type="radio" name="q'+i+'" value="'+j+'">'+'ABCD'[j]+'. '+esc(o)+'</label>').join('')
+      :'<input type="text" id="q'+i+'" placeholder="Taip jawapan" autocomplete="off" autocapitalize="off" spellcheck="false">')+
+    '</article>'
+  ).join('');
+  started=Date.now();
+  deadline=started+1200000;
+  timer=setInterval(tick,250);
+  $('questions').addEventListener('input',tick);
+  window.addEventListener('beforeunload',e=>{if(!done){e.preventDefault();e.returnValue=''}});
+  window.scrollTo(0,0);
+  tick();
+}
+
+function answer(i){
+  return V[i].o
+    ?(document.querySelector('input[name=q'+i+']:checked')?.value??'')
+    :$('q'+i).value.trim();
+}
+
+function tick(){
+  if(done)return;
+  const s=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+  $('clock').textContent='Baki masa '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  $('count').textContent=V.filter((q,i)=>answer(i)!=='').length+'/30 dijawab';
+  if(!s)finish(true);
+}
+
+function norm(s){return s.toLowerCase().trim().replace(/\s+/g,' ').replace(/[.!]$/,'')}
+
+function askSubmit(){
+  if(done)return;
+  const left=V.filter((q,i)=>answer(i)==='').length;
+  $('confirmMsg').textContent=left?('Masih ada '+left+' soalan belum dijawab. Hantar sekarang?'):'Semua soalan telah dijawab. Hantar sekarang?';
+  $('submitBtn').hidden=true;
+  $('confirmBox').hidden=false;
+  $('confirmBox').scrollIntoView({block:'center'});
+}
+
+function cancelSubmit(){
+  $('confirmBox').hidden=true;
+  $('submitBtn').hidden=false;
+}
+
+function finish(auto){
+  if(done)return;
+  done=true;
+  clearInterval(timer);
+  const elapsed=Math.min(1200,Math.floor((Date.now()-started)/1000));
+  records=V.map((q,i)=>{
+    const v=answer(i);
+    const ok=v!==''&&(q.o?Number(v)===q.k:q.k.includes(norm(v)));
+    return {i:i+1,t:q.t,s:q.s,v:v===''?'Tidak dijawab':q.o?q.o[Number(v)]:v,k:q.o?q.o[q.k]:q.k[0],ok,e:q.e,blank:v===''};
+  });
+  const score=records.filter(r=>r.ok).length,pct=Math.round(score/30*100);
+  $('quiz').hidden=true;
+  $('result').hidden=false;
+  const groups=['Bahagian A','Bahagian B',...new Set(Q.map(q=>q.t))];
+  $('result').innerHTML=
+    '<h2>Laporan pencapaian</h2><p>'+esc(info.nama)+' • '+esc(info.kelas)+'</p>'+
+    '<div class="score">'+score+'/30 ('+pct+'%)</div>'+
+    '<p>Masa: '+Math.floor(elapsed/60)+' min '+elapsed%60+' saat'+(auto?' • Masa tamat':'')+'</p>'+
+    '<p>Betul: '+score+' | Salah: '+records.filter(r=>!r.ok&&!r.blank).length+' | Tidak dijawab: '+records.filter(r=>r.blank).length+'</p>'+
+    '<p>Tahap latihan: '+(pct>=80?'Baik sekali':pct>=60?'Memuaskan':pct>=40?'Perlu pengukuhan':'Perlu bimbingan')+'</p>'+
+    groups.map((g,j)=>{
+      const rs=records.filter(r=>j===0?r.i<=20:j===1?r.i>20:r.t===g),n=rs.filter(r=>r.ok).length;
+      return '<p>'+esc(g)+' — '+n+'/'+rs.length+'<progress max="'+rs.length+'" value="'+n+'"></progress></p>';
+    }).join('')+
+    '<button onclick="csv()">Eksport CSV</button> <button onclick="window.print()">Cetak laporan</button>'+
+    '<h2>Semakan jawapan</h2>'+
+    records.map(r=>'<article><b class="'+(r.ok?'good':'bad')+'">'+r.i+'. '+(r.ok?'Betul':'Salah')+'</b><p>'+esc(r.s)+'</p>Jawapan anda: '+esc(r.v)+'<br>Jawapan betul: '+esc(r.k)+'<p>'+esc(r.e)+'</p></article>').join('')+
+    '<button onclick="location.reload()">Cuba semula</button>';
+  window.scrollTo(0,0);
+  window.elapsed=elapsed;
+}
+
+function csv(){
+  const rows=[['Nama','Kelas','Masa (saat)','Soalan','Topik','Jawapan murid','Jawapan betul','Markah'],
+    ...records.map(r=>[info.nama,info.kelas,window.elapsed,r.i,r.t,r.v,r.k,r.ok?1:0])];
+  // Awalan ' mengelak suntikan formula dalam Excel
+  const cell=v=>'"'+String(v).replace(/^[=+@\-\t\r]/,"'$&").replace(/"/g,'""')+'"';
+  const b=new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(b);
+  a.download='Keputusan_Sains_T3_'+info.nama.replace(/[^\w-]+/g,'_')+'.csv';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+</script>
+</body>
+</html>
